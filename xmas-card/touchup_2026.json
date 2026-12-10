@@ -1,7 +1,7 @@
 {
  "name": "xmas_card_touchup",
  "title": "Christmas card 2026: touched-up photos",
- "intro": "One row per photo you kept. The first option is the original; the others are classical touch-ups (levels, white balance, local contrast, noise reduction, sharpening; 1374 also crops and a Lanczos upscale). Nothing generative or learned: faces are not altered. Choose one per row; click an option to open it at full resolution.",
+ "intro": "One row per photo you kept. The first option is the original; the others are classical touch-ups (levels, white balance, local contrast, noise reduction, sharpening; 1374 also crops and a Lanczos upscale). Nothing generative or learned: faces are not altered. Choose one per row. To compare versions in place (one large image per photo, a button or number key per version, 1374's crops aligned to the original), open the compare page C:\\Code\\workbench\\picks\\xmas_card_touchup\\index.html, then save your choices here; here, a tile's magnifier opens a full-size view where ← / → step through a row's versions.",
  "photos": {
   "0481": {"label": "Both kids · portrait · May 21, 2026",
    "note": "both beaming at the table",

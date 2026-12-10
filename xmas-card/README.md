@@ -45,8 +45,8 @@ uv run xmas-card/candidates.py picker --library "E:\Kids Photos" --work <work> \
 
 ## Touch-up
 
-`touchup.py` makes touched-up versions of the photos Matt kept and a second picker that shows
-each original beside its versions (one row per photo, choose one, nothing preselected):
+`touchup.py` makes touched-up versions of the photos Matt kept, a picker manifest (one row per
+photo, the original first, choose one, nothing preselected) and a stand-alone compare page:
 
 ```
 uv run xmas-card/touchup.py --src picks/xmas_card_2026/img \
@@ -64,11 +64,23 @@ uv run xmas-card/touchup.py --src picks/xmas_card_2026/img \
   (Lanczos, `factor`). Option labels are written from the operations.
 - Classical processing only: nothing learned or generative, so faces are never altered.
 - Writes `img/<id>_original.jpg` (byte copy) and `img/<id>_<key>.jpg` (JPEG q95, 4:4:4,
-  source colour profile and EXIF kept), `manifest.json`, a stand-alone `index.html` with radio
-  buttons, and `sizes.csv`: file pixels, the source pixels behind each version (a crop's
+  source colour profile and EXIF kept), `manifest.json` (for conductor's picker, which is
+  where choices are saved), the compare page `index.html`, and `sizes.csv`: file pixels, the source pixels behind each version (a crop's
   size, before any upscale), print sizes, and `largest_print`, the source pixels at 200 ppi,
   or at 150 ppi for an upscaled and sharpened version (the upscale hides the pixel
   structure but adds no detail).
+- The compare page (`index.html`, open it from disk) shows per photo one large image and a
+  button per version, labelled with what was done; a click, or the number key on the photo in
+  focus (under the mouse, else the most on screen; ← / → step), swaps the image in the same
+  spot at the same size. All versions are loaded stacked, so a swap is instant. A cropped
+  version sits where its crop box lies in the original's frame, at the original's scale
+  (1374: faces stay put, only the frame changes); a per-photo checkbox instead fits each crop
+  to the frame, centred. Its *choose* buttons (none chosen at
+  start, C chooses the shown one) only fill a copyable `photo:version` line; conductor's
+  picker cannot lay a row out this way and a local page cannot post to it, so choices are
+  saved there.
+- A run with every version already made re-renders nothing: it only rewrites
+  `manifest.json`, `sizes.csv` and `index.html` (under a minute).
 - Missing versions are always made; existing ones are kept unless `--force` (limited to
   `--only <ids>` when given). The original is copied once and never replaced.
 - 8 to 15 minutes for the 2026 set (9 photos, 20 versions) on a busy box; non-local means
