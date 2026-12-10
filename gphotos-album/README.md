@@ -25,7 +25,8 @@ uv run gphotos_album.py reconcile --stage "%STAGE%" --library "E:\Kids Photos"
 - **list** opens the album and reads its item list (about 30 s for 2,482 items): id, owner,
   kind, capture time, size in pixels, and the item's image URL. It fails (exit 2) if it got
   fewer items than the album says it holds. Re-running it adds new items and refreshes the
-  URLs of known ones; items gone from the album are marked `removed_from_album`, never deleted.
+  URLs of known ones; items gone from the album are marked `removed_from_album`, never deleted
+  (one that comes back loses the mark and counts as new to `view_new.py`).
 - **download** fetches items not yet downloaded, in album order (newest first), one at a time,
   `--pause` + up to `--jitter` seconds apart. Re-runs and top-ups fetch only what's missing. An
   item that fails is retried by the next run, up to `--max-attempts`, after every never-tried
@@ -46,6 +47,14 @@ uv run gphotos_album.py reconcile --stage "%STAGE%" --library "E:\Kids Photos"
   output to a log; it takes most of a day for a 2,500-item album. `--max-items N` makes it a
   chunk: the main pass stops after N new downloads, and the retry pass covers only items this
   run tried.
+- **view** (`uv run view_new.py --stage "%STAGE%" --library "E:\Kids Photos" --since <ISO time>
+  --out ..\picks\album_new_<yyyymmdd>`) shows what a top-up added: every item first listed at
+  or after `--since`, in album order, on one page (`index.html`, copies in `media\`). Photos open
+  at full resolution on click (HEIC as a full-size JPEG); videos and motion clips play (a
+  Pixel's clip cut from its JPEG, an iPhone's Live clip from `live/`; HEVC re-encoded to H.264
+  through `imageio-ffmpeg`'s own ffmpeg, 3 threads); each is labeled with its date, who added
+  it, and for an undated file the upload-day caveat (below). Nothing new: no page. Run it after
+  reconcile, so files come from the library. An 83 s iPhone HEVC video takes about 45 s.
 - **login** (`--profile DIR`) opens a headed Chrome on a persistent profile to sign in once;
   `list`/`download` with the same `--profile` then run signed in. Not needed so far.
 
@@ -89,7 +98,8 @@ owners by id) and `items` by item id: `owner`, `kind` (photo, video, motion-phot
 `taken` (wall time where taken), `width`/`height`, `video_ms`, `album_index`, `status`
 (`listed`, `downloaded`, `failed`, `in-library`), `filename`, `path` (in the stage), `size`,
 `sha256`, `route` (`ui`, `direct`, `direct+embedded`, `direct+clip`, `kept+clip`, `kept+embedded`), `seconds`, `attempts`,
-`error`, `clip` (path, size, sha256 of a Live Photo's clip), and after reconcile
+`error`, `clip` (path, size, sha256 of a Live Photo's clip), `first_listed` (the `list` run
+that first saw it; stamped from 2026-12-09 10:30pm on, absent on earlier items), and after reconcile
 `library_path`, `library_new`.
 
 ## Quirks of this machine
@@ -97,14 +107,15 @@ owners by id) and `items` by item id: `owner`, `kind` (photo, video, motion-phot
 - **`taken` for items without an EXIF date** (collect puts them in `photos/undated`) is
   Google's time and can be the upload day: 014's 8 such items all read 2026-12-01
   10:27–10:28 but show a late-October event. Find them by `library_path` starting
-  `photos/undated/`.
+  `photos/undated/` (videos: `videos/undated-2/` and the like).
 
 - **"Julia and Elizabeth"** (2026-11-10): 2,482 items from 10 contributors (Daiany Silva
   1,160, Matthew Fisher 744, Spaz Monkey 299, then 89 or fewer each), 1,996 photos, 178 motion
   photos, 308 videos (3.2 hours of footage, longest 9.8 min; 24 in 4K), taken 2025-08-01 to
   2026-11-08. Stage `E:\Kids Photos\stage\julia-and-elizabeth`. Fully downloaded and collected
   (2026-11-11): every item is `in-library` except 10 `failed` iPhone motion photos (below).
-- **Top-ups**: `list`, `download` (no limit), collect, `dedup.py` scan/plan/apply, reconcile;
+- **Top-ups**: `list`, `download` (no limit), collect, `dedup.py` scan/plan/apply, reconcile,
+  then `view_new.py --since <the previous top-up's time>` for a page of what's new;
   minutes for a few dozen items. 2026-12-09: 50 new (all Matthew Fisher, taken 2026-10-16 to
   2026-12-09), all `placed`; album now 2,532 items, 2,522 `in-library`, 10 `failed`. The
   10 failures' `attempts` are 3, 3, 3, 3, 3, 1, 1, 1, 2, 2: a top-up retries those under
@@ -113,6 +124,10 @@ owners by id) and `items` by item id: `owner`, `kind` (photo, video, motion-phot
   existed: three of those retries (IMG_9882/9885/9886) re-fetched their stills, and dedup set
   the November copies aside as `re-encoded` (`Kids Photos Duplicates\20261209-170009`).
   Once the stage is retired, a retry has no still to keep and fetches a new one again.
+  2026-12-09 10:30pm: 3 new (Jason Collins: 2 photos and an 83 s video, taken 2026-05-09
+  and 05-13, so they sit mid-album at #1228-1234), all `placed`, dedup removed nothing; album
+  2,535 items, 2,525 `in-library`, 10 `failed`. Downloaded with `--only` the new ids, so the
+  known `=dv` failures were not retried. Page: `picks/album_new_20261209/`.
 - **iPhone motion photos whose clip won't come**: for 10 of this album's 178 motion photos,
   `=dv` answers an HTTP error on every try, so the item stays `failed` although its still
   downloaded and was collected (its `sha256` is in the library); only the Live clip is missing.

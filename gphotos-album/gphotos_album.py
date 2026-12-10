@@ -195,9 +195,10 @@ def cmd_list(args):
         close(b, ctx)
 
     names = owner_names(album)
+    listed_at = time.strftime("%Y-%m-%dT%H:%M:%S")
     m["album"] = {"id": album_id, "key": key, "url": args.url, "title": album[1],
                   "expected_items": expected, "listed_items": len(order),
-                  "listed_at": time.strftime("%Y-%m-%dT%H:%M:%S"), "owners": names}
+                  "listed_at": listed_at, "owners": names}
     items = m["items"]
     new = 0
     for i, iid in enumerate(order):
@@ -206,9 +207,12 @@ def cmd_list(args):
         rec["album_index"] = i
         if iid in items:
             items[iid].update({k: rec[k] for k in ("album_index", "owner", "kind", "base_url")})
+            if items[iid].pop("removed_from_album", None):   # back in the album: new again
+                items[iid]["first_listed"] = listed_at
         else:
             rec.update({"status": "listed", "filename": None, "path": None, "size": None,
-                        "sha256": None, "attempts": 0, "error": None})
+                        "sha256": None, "attempts": 0, "error": None,
+                        "first_listed": listed_at})   # a top-up's view picks new items by this
             items[iid] = rec
             new += 1
     gone = [iid for iid in items if iid not in got]
