@@ -43,6 +43,37 @@ uv run xmas-card/candidates.py picker --library "E:\Kids Photos" --work <work> \
    collect in a text box. JPEGs already in `img/` are not copied again. Unknown or repeated
    ids, or an unknown bucket, stop it with a message.
 
+## Touch-up
+
+`touchup.py` makes touched-up versions of the photos Matt kept and a second picker that shows
+each original beside its versions (one row per photo, choose one, nothing preselected):
+
+```
+uv run xmas-card/touchup.py --src picks/xmas_card_2026/img \
+    --recipes xmas-card/touchup_2026.json --out picks/xmas_card_touchup
+```
+
+- `--src` is the first picker's `img/` folder (full-resolution copies; only read). Each id in
+  the recipes must match exactly one `<id>_*.jpg` there.
+- `--recipes` (JSON) gives the picker name, title and intro, and per photo id its row label,
+  note and variants; a variant is a `key`, an optional `label` and a list of
+  `[operation, {params}]` applied in order. Operations: `levels`, `wb` (grey-world on the
+  midtones, `strength` 0–1, `warm` in Lab b units), `tone` (`ev`, `shadows`, `highlights`),
+  `clahe` (local contrast), `sat` (vibrance), `denoise` (OpenCV non-local means),
+  `sharpen` (unsharp mask on L), `crop` (`box` x0,y0,x1,y1 in source pixels), `upscale`
+  (Lanczos, `factor`). Option labels are written from the operations.
+- Classical processing only: nothing learned or generative, so faces are never altered.
+- Writes `img/<id>_original.jpg` (byte copy) and `img/<id>_<key>.jpg` (JPEG q95, 4:4:4,
+  source colour profile and EXIF kept), `manifest.json`, a stand-alone `index.html` with radio
+  buttons, and `sizes.csv`: file pixels, the source pixels behind each version (a crop's
+  size, before any upscale), print sizes, and `largest_print`, the source pixels at 200 ppi,
+  or at 150 ppi for an upscaled and sharpened version (the upscale hides the pixel
+  structure but adds no detail).
+- Missing versions are always made; existing ones are kept unless `--force` (limited to
+  `--only <ids>` when given). The original is copied once and never replaced.
+- 8 to 15 minutes for the 2026 set (9 photos, 20 versions) on a busy box; non-local means
+  on the full-size photos is the slow part (the 24 MP one most).
+
 ## Settings
 
 | flag | default | |

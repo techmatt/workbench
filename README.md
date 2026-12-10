@@ -12,4 +12,5 @@ and outputs are paths passed in. The rules for working here are in [CLAUDE.md](C
 - [gphotos-album](gphotos-album/README.md): downloads a Google Photos shared album (every
   contributor's items, original quality) through the browser, into a stage for photo-collector.
 - [xmas-card](xmas-card/README.md): shortlists Christmas-card candidate photos from the library
-  (filter, contact sheets, judged by eye) and shows them in a picker.
+  (filter, contact sheets, judged by eye) and shows them in a picker; touches up the kept
+  ones (classical processing only) in a second picker.
