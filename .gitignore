@@ -1,2 +1,5 @@
 out/
 __pycache__/
+
+# conductor shared folder (pickers with personal photos), linked into every worktree
+/picks

@@ -233,6 +233,42 @@ def cmd_refine(a):
     print(f"{(len(ids) + 8) // 9} sheets")
 
 
+def cmd_add(a):
+    """Append library photos the filter can't date (photos/undated) to pool.csv."""
+    import hashlib
+    lib, work = Path(a.library), Path(a.work)
+    pool = read_pool(work)
+    known = {r["path"] for r in pool}
+    hashes = {r["hash"] for r in pool}
+    nxt = max((int(r["id"]) for r in pool), default=0) + 1
+    (work / "prev").mkdir(exist_ok=True)
+    added = []
+    for spec in a.photo:
+        path, _, date = spec.rpartition("=")
+        path = path.replace("\\", "/")
+        if path in known:
+            print(f"already in pool: {path}")
+            continue
+        datetime.fromisoformat(date)  # must be a real date: the picker labels rows by it
+        h = hashlib.sha256((lib / path).read_bytes()).hexdigest()
+        if h in hashes:
+            print(f"same bytes already in pool: {path}")
+            continue
+        rec = {"path": path, "date": date, "hash": h}
+        rec.update(analyse(lib, work, rec))
+        rec["id"] = f"{nxt:04d}"
+        nxt += 1
+        added.append(rec)
+        known.add(path)
+        hashes.add(h)
+    with open(work / "pool.csv", "a", newline="", encoding="utf-8") as fh:
+        w = csv.writer(fh)
+        for r in added:
+            w.writerow([r["id"], r["hash"], r["path"], r["date"], r["w"], r["h"],
+                        round(r["sharp"], 1), 1])
+            print(f"{r['id']} {r['date']} {r['w']}x{r['h']} {r['path']}")
+
+
 # ---------------------------------------------------------------- picker
 
 BUCKETS = {"family": "Whole family", "kids": "Both kids", "julia": "Julia",
@@ -348,6 +384,13 @@ def main():
     s.add_argument("--ids", required=True, help="file of pool ids, whitespace separated")
     s.add_argument("--cell", type=int, default=600)
     s.set_defaults(fn=cmd_refine)
+    s = sub.add_parser("add")
+    s.add_argument("--library", required=True)
+    s.add_argument("--work", required=True)
+    s.add_argument("photo", nargs="+",
+                   help="<library-relative path>=<ISO date taken>, e.g. "
+                        "photos/undated/x.jpg=2026-12-01T10:27:58")
+    s.set_defaults(fn=cmd_add)
     s = sub.add_parser("picker")
     s.add_argument("--library", required=True)
     s.add_argument("--work", required=True)
