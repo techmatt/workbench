@@ -94,6 +94,11 @@ owners by id) and `items` by item id: `owner`, `kind` (photo, video, motion-phot
 
 ## Quirks of this machine
 
+- **`taken` for items without an EXIF date** (collect puts them in `photos/undated`) is
+  Google's time and can be the upload day: 014's 8 such items all read 2026-12-01
+  10:27–10:28 but show a late-October event. Find them by `library_path` starting
+  `photos/undated/`.
+
 - **"Julia and Elizabeth"** (2026-11-10): 2,482 items from 10 contributors (Daiany Silva
   1,160, Matthew Fisher 744, Spaz Monkey 299, then 89 or fewer each), 1,996 photos, 178 motion
   photos, 308 videos (3.2 hours of footage, longest 9.8 min; 24 in 4K), taken 2025-08-01 to
