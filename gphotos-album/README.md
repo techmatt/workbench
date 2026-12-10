@@ -74,7 +74,9 @@ Signed out, the share key is enough to list and download everything.
   HTTP 500), so the still comes from `=s0-d-ip`. A Pixel motion photo (`PXL_....MP.jpg`) has its
   clip inside the file and is done. An iPhone Live Photo isn't: its clip comes from `=dv`
   (`IMG_0176.mov`) and is saved beside the still under the same stem, so photo-collector pairs
-  them (`live/`).
+  them (`live/`). A retry of a motion photo whose clip failed keeps the still already in the
+  stage (route `kept+clip`) when its bytes still match the manifest: Google serves a still a few
+  bytes different on each fetch, so a fresh one would reach the library as a second copy.
 - Each owner gets a folder, so two phones' `IMG_0350.MOV` never meet; a name another item already
   holds in that folder gets `_<last 8 of the item id>`.
 - Failures are recorded in the manifest (`error`) and the page saved as
@@ -86,7 +88,7 @@ Signed out, the share key is enough to list and download everything.
 owners by id) and `items` by item id: `owner`, `kind` (photo, video, motion-photo),
 `taken` (wall time where taken), `width`/`height`, `video_ms`, `album_index`, `status`
 (`listed`, `downloaded`, `failed`, `in-library`), `filename`, `path` (in the stage), `size`,
-`sha256`, `route` (`ui`, `direct`, `direct+embedded`, `direct+clip`), `seconds`, `attempts`,
+`sha256`, `route` (`ui`, `direct`, `direct+embedded`, `direct+clip`, `kept+clip`, `kept+embedded`), `seconds`, `attempts`,
 `error`, `clip` (path, size, sha256 of a Live Photo's clip), and after reconcile
 `library_path`, `library_new`.
 
@@ -97,6 +99,15 @@ owners by id) and `items` by item id: `owner`, `kind` (photo, video, motion-phot
   photos, 308 videos (3.2 hours of footage, longest 9.8 min; 24 in 4K), taken 2025-08-01 to
   2026-11-08. Stage `E:\Kids Photos\stage\julia-and-elizabeth`. Fully downloaded and collected
   (2026-11-11): every item is `in-library` except 10 `failed` iPhone motion photos (below).
+- **Top-ups**: `list`, `download` (no limit), collect, `dedup.py` scan/plan/apply, reconcile;
+  minutes for a few dozen items. 2026-12-09: 50 new (all Matthew Fisher, taken 2026-10-16 to
+  2026-12-09), all `placed`; album now 2,532 items, 2,522 `in-library`, 10 `failed`. The
+  10 failures' `attempts` are 3, 3, 3, 3, 3, 1, 1, 1, 2, 2: a top-up retries those under
+  `--max-attempts` (3) after the new items. Three in a row fail, which ends the run early,
+  but only after every new item has been tried. That top-up ran before the `kept` route
+  existed: three of those retries (IMG_9882/9885/9886) re-fetched their stills, and dedup set
+  the November copies aside as `re-encoded` (`Kids Photos Duplicates\20261209-170009`).
+  Once the stage is retired, a retry has no still to keep and fetches a new one again.
 - **iPhone motion photos whose clip won't come**: for 10 of this album's 178 motion photos,
   `=dv` answers an HTTP error on every try, so the item stays `failed` although its still
   downloaded and was collected (its `sha256` is in the library); only the Live clip is missing.

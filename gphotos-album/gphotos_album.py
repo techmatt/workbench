@@ -310,8 +310,16 @@ def fetch_item(page, stage: str, items: dict, rec: dict, item_url: str) -> str:
     """
     route = "ui"
     if rec["kind"] == "motion-photo":
-        route = "direct"
-        d = direct_download(page, rec["base_url"] + "=s0-d-ip")
+        # A retry (its clip failed before) keeps the still already in the stage: Google serves
+        # slightly different bytes each time, and a fresh still would reach the library as a
+        # second, near-duplicate copy of the one collected already.
+        held = os.path.join(stage, rec["path"]) if rec.get("path") and rec.get("sha256") else None
+        if held and os.path.isfile(held) and sha256(held) == rec["sha256"]:
+            main = {x: rec[x] for x in ("filename", "path", "size", "sha256")}
+            route = "kept"
+        else:
+            route = "direct"
+            d = direct_download(page, rec["base_url"] + "=s0-d-ip")
     else:
         try:
             d = ui_download(page, item_url)
@@ -319,7 +327,8 @@ def fetch_item(page, stage: str, items: dict, rec: dict, item_url: str) -> str:
             log(f"  web-app download failed ({str(e).splitlines()[0][:120]}); trying the direct URL")
             route = "direct"
             d = direct_download(page, rec["base_url"] + ("=dv" if rec["kind"] == "video" else "=s0-d-ip"))
-    main = save_download(stage, target_for(stage, items, rec, d.suggested_filename), d)
+    if route != "kept":
+        main = save_download(stage, target_for(stage, items, rec, d.suggested_filename), d)
     rec.update(main)
     rec["clip"] = None
     if rec["kind"] == "motion-photo":
